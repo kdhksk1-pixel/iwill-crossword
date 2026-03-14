@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>I Will 십자말풀이</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: #f0f2f5;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background-color: #FFF8E1;
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 30px;
+            padding-bottom: calc(90px + env(safe-area-inset-bottom));
+        }
+
+        h1 { color: #333; margin: 0 0 5px 0; font-size: 1.6rem; letter-spacing: -0.5px; font-weight: 800; }
+        .subtitle { font-size: 0.95rem; color: #666; margin-bottom: 15px; }
+
+        .hint-btn {
+            background-color: white;
+            color: #FF8C00;
+            border: 2px solid #FF8C00;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+        .hint-btn:active { transform: scale(0.95); background-color: #FFF3E0; }
+
+        .crossword-board {
+            display: grid;
+            grid-template-columns: repeat(17, 1fr);
+            grid-template-rows: repeat(14, 1fr);
+            gap: 1.5px; 
+            width: 98%;
+            max-width: 460px;
+            aspect-ratio: 17/14; 
+            margin-bottom: 20px;
+        }
+
+        .cell {
+            background-color: transparent;
+            border-radius: 2px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.7rem; 
+            font-weight: 900;
+            color: #333;
+            user-select: none;
+        }
+
+        .cell.active {
+            background-color: white;
+            border: 1.5px solid #dcb589;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            color: transparent;
+        }
+
+        .cell.solved { background-color: #FFF3E0; border-color: #FF8C00; color: #FF8C00; }
+        .cell.selected { background-color: #FFEB3B; border-color: #FBC02D; transform: scale(1.1); z-index: 10; }
+
+        .input-area {
+            position: fixed; bottom: 0; width: 100%; max-width: 480px;
+            background: white; padding: 20px; padding-bottom: calc(20px + env(safe-area-inset-bottom));
+            border-radius: 20px 20px 0 0; box-shadow: 0 -5px 25px rgba(0,0,0,0.15);
+            transform: translateY(110%); transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28); z-index: 100;
+        }
+        .input-area.show { transform: translateY(0); }
+        .quiz-question { font-size: 1rem; margin-bottom: 12px; color: #333; font-weight: bold; line-height: 1.4; word-break: keep-all; }
+        
+        .ref-hint {
+            display: block;
+            margin-top: 6px;
+            font-size: 0.85rem;
+            color: #1976D2; 
+            font-weight: normal;
+        }
+
+        .input-group { display: flex; gap: 8px; }
+        input[type="text"] { flex: 1; padding: 12px; font-size: 16px; border: 2px solid #ddd; border-radius: 8px; outline: none; -webkit-appearance: none; background-color: #f9f9f9; }
+        input[type="text"]:focus { border-color: #FF8C00; background-color: #fff; }
+        button.submit-btn { background-color: #FF8C00; color: white; border: none; padding: 0 20px; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+        .close-btn { position: absolute; top: 10px; right: 15px; background: none; border: none; font-size: 1.8rem; color: #ccc; padding: 0 10px; cursor: pointer; }
+        
+        .hint-modal-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center;
+            z-index: 150; animation: fadeIn 0.3s; padding: 20px;
+        }
+        .hint-modal-box {
+            background: white; width: 100%; max-width: 400px; max-height: 80vh;
+            border-radius: 15px; padding: 20px; position: relative;
+            display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .hint-modal-header { font-size: 1.3rem; font-weight: bold; color: #333; margin-bottom: 15px; text-align: center; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        .hint-modal-content { overflow-y: auto; padding-right: 5px; }
+        .hint-modal-content h3 { font-size: 1.1rem; margin: 15px 0 10px 0; }
+        .hint-modal-content ul { padding-left: 20px; margin: 0; color: #444; font-size: 0.95rem; line-height: 1.5; }
+        .hint-modal-content li { margin-bottom: 12px; word-break: keep-all; }
+        .hint-modal-close { position: absolute; top: 15px; right: 20px; font-size: 1.5rem; color: #999; background: none; border: none; cursor: pointer; }
+
+        .success-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.98); display: none; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 200; animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+        .google-form-btn {
+            background-color: #2E7D32; color: white; text-decoration: none; padding: 18px 40px;
+            border-radius: 50px; font-size: 1.1rem; font-weight: bold; margin-top: 20px;
+            box-shadow: 0 4px 12px rgba(46, 125, 50, 0.3); display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>I Will 십자말풀이</h1>
+        <div class="subtitle">네모 칸을 클릭하면 문제가 나옵니다.</div>
+        
+        <button class="hint-btn" onclick="openHintModal()">📝 전체 문제 보기</button>
+
+        <div class="crossword-board" id="board"></div>
+
+        <div class="hint-modal-overlay" id="hintModalOverlay" onclick="closeHintModal(event)">
+            <div class="hint-modal-box" onclick="event.stopPropagation()">
+                <button class="hint-modal-close" onclick="closeHintModal()">×</button>
+                <div class="hint-modal-header">📝 전체 문제 목록</div>
+                <div class="hint-modal-content" id="hintModalContent"></div>
+            </div>
+        </div>
+
+        <div class="success-overlay" id="successArea">
+            <h2 style="color:#FF8C00; font-size: 2rem; margin-bottom: 10px;">🎉 미션 성공!</h2>
+            <p style="color:#555; margin-bottom: 30px;">모든 십자말풀이를 완성하셨습니다.</p>
+            <a href="https://docs.google.com/forms/d/e/1FAIpQLSfn9sGiaGHOflhcsWRhB1CcJgYFbmmJ8IYmIHRjE14X-84KRQ/viewform?usp=publish-editor" target="_blank" class="google-form-btn">🎁 선물 응모하기</a>
+        </div>
+
+        <div class="input-area" id="inputArea">
+            <button class="close-btn" onclick="closeInput()">×</button>
+            <div class="quiz-question" id="questionText">문제 내용</div>
+            <div class="input-group">
+                <input type="text" id="answerInput" placeholder="정답 입력" autocomplete="off">
+                <button class="submit-btn" onclick="checkAnswer()">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const wordData = [
+            // 가로 문제
+            { id: 1, word: "애프터선데이", clue: "[가로 1] 매주 월~수 온라인 줌(ZOOM)으로 진행되는 CH PLUS의 기도회 풀네임 (한글로)", direction: "row", startR: 4, startC: 1 },
+            { id: 2, word: "성경읽기표", clue: "[가로 2] 오늘(3/15) 주보 하단 광고 [소식] 첫 번째 내용", direction: "row", startR: 9, startC: 0 },
+            { id: 3, word: "라이브", clue: "[가로 3] 매주 금 8시 서빙고 온누리교회에서 진행되는 대학청년 기도회 (한글로)", direction: "row", startR: 2, startC: 2 },
+            { id: 4, word: "하나님의가족", clue: "[가로 4] 생명 다락방 말씀 중, “그러므로 이제 여러분은 더 이상 낯선 사람들이거나 나그네들이 아니라 성도들과 동등한 시민이요, OOOOOO입니다.”<span class='ref-hint'>*주보 [CH PLUS] 탭 두 번째장 참고</span>", direction: "row", startR: 11, startC: 3 },
+            { id: 5, word: "아이윌", clue: "[가로 5] CH PLUS 공동체의 주요 소식을 받아볼 수 있는 앱", direction: "row", startR: 6, startC: 6 },
+            
+            // 💡 수정됨: 애프터선데이와 분리되도록 startC를 7 -> 8 로 변경
+            { id: 6, word: "클래식피아노", clue: "[가로 6] 유소영 자매가 하는 일은 OOOOOO 연주자<span class='ref-hint'>*오늘 주보 [지체 소개] 탭 참고</span>", direction: "row", startR: 4, startC: 8 },
+            
+            { id: 7, word: "나의믿음주께있네", clue: "[가로 7] 이범우 형제가 좋아하는 첫 번째 찬양<span class='ref-hint'>*2/15 주보 [지체 소개] 탭 참고</span>", direction: "row", startR: 7, startC: 9 },
+            
+            // 💡 이전 수정 반영됨: '주만높이리'의 '리'와 교차
+            { id: 8, word: "큐시트리딩", clue: "[가로 8] 예배팀이 매 주일 16시에 모여 진행하는 일<span class='ref-hint'>*주보 [섬김이] 탭 예배팀 소개 참고</span>", direction: "row", startR: 11, startC: 10 },
+            
+            // 💡 수정됨: 세트로 이동 (startC를 10 -> 11 로 변경)
+            { id: 9, word: "안드레", clue: "[가로 보너스] 성경 인물 중 베드로의 형제", direction: "row", startR: 1, startC: 11 },
+            
+            // 세로 문제
+            { id: 10, word: "킹덤라이프", clue: "[세로 1] 3월 화요성령집회 주제 (한글로)<span class='ref-hint'>*주보 하단 광고 [소식] 탭 참고</span>", direction: "col", startR: 0, startC: 2 },
+            { id: 11, word: "기도하는", clue: "[세로 2] 양정은 자매가 생각하는 좋은 공동체는 OOOO 공동체<span class='ref-hint'>*2/22 주보 [지체 소개] 탭 참고</span>", direction: "col", startR: 9, startC: 3 },
+            { id: 12, word: "바이블아카데미", clue: "[세로 3] 오늘 주보 하단 광고 [모집] 첫 번째 내용", direction: "col", startR: 3, startC: 6 },
+            { id: 13, word: "누가복음", clue: "[세로 4] 오늘 주일 설교 본문 OOOO 6:12-16<span class='ref-hint'>*오늘 주보 [순서] 탭 참고</span>", direction: "col", startR: 10, startC: 7 },
+            
+            // 💡 수정됨: 세트로 이동 (startC를 11 -> 12 로 변경)
+            { id: 14, word: "드루지아", clue: "[세로 5] 러시아어로 '친구들'이라는 뜻으로, 안산M센터의 러시아권 청소년들을 대상으로 하는 이주민 차세대 사역", direction: "col", startR: 1, startC: 12 },
+            
+            { id: 15, word: "주만높이리", clue: "[세로 6] 오늘 예배 두 번째 찬양곡 나는 OOOOO<span class='ref-hint'>*오늘 주보 [순서] 탭 참고</span>", direction: "col", startR: 7, startC: 13 }
+        ];
+
+        const boardSize = { rows: 14, cols: 17 };
+        
+        let solvedWords = [];
+        let currentWord = null;
+        const boardEl = document.getElementById('board');
+        const inputArea = document.getElementById('inputArea');
+        const questionText = document.getElementById('questionText');
+        const answerInput = document.getElementById('answerInput');
+        const successArea = document.getElementById('successArea');
+        
+        const hintModalOverlay = document.getElementById('hintModalOverlay');
+        const hintModalContent = document.getElementById('hintModalContent');
+
+        function initGame() {
+            boardEl.innerHTML = ''; 
+            for (let r = 0; r < boardSize.rows; r++) {
+                for (let c = 0; c < boardSize.cols; c++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
+                    const charInfo = getCharInfo(r, c);
+                    if (charInfo) {
+                        cell.classList.add('active');
+                        cell.innerText = charInfo.char;
+                        cell.onclick = () => onCellClick(charInfo.words[0]);
+                    }
+                    boardEl.appendChild(cell);
+                }
+            }
+            generateHintList(); 
+        }
+
+        function getCharInfo(r, c) {
+            let foundWords = []; let char = '';
+            wordData.forEach(wd => {
+                let isMatch = false; let index = -1;
+                if (wd.direction === 'row' && r === wd.startR && c >= wd.startC && c < wd.startC + wd.word.length) {
+                    isMatch = true; index = c - wd.startC;
+                } else if (wd.direction === 'col' && c === wd.startC && r >= wd.startR && r < wd.startR + wd.word.length) {
+                    isMatch = true; index = r - wd.startR;
+                }
+                if (isMatch) { foundWords.push(wd); char = wd.word[index]; }
+            });
+            return foundWords.length > 0 ? { char, words: foundWords } : null;
+        }
+
+        function onCellClick(word) {
+            currentWord = word;
+            openInput();
+        }
+
+        function openInput() {
+            questionText.innerHTML = currentWord.clue;
+            answerInput.value = '';
+            inputArea.classList.add('show');
+            highlightWord(currentWord);
+            setTimeout(() => answerInput.focus(), 50);
+        }
+        
+        function closeInput() {
+            inputArea.classList.remove('show');
+            document.querySelectorAll('.cell').forEach(c => c.classList.remove('selected'));
+            answerInput.blur(); 
+        }
+
+        function highlightWord(wd) {
+            document.querySelectorAll('.cell').forEach(c => c.classList.remove('selected'));
+            for(let i=0; i<wd.word.length; i++) {
+                let r = wd.startR + (wd.direction === 'col' ? i : 0);
+                let c = wd.startC + (wd.direction === 'row' ? i : 0);
+                const cell = document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+                if(cell) cell.classList.add('selected');
+            }
+        }
+
+        function checkAnswer() {
+            const val = answerInput.value.trim().replace(/\s/g, '');
+            if (val === currentWord.word) {
+                if (!solvedWords.includes(currentWord.id)) solvedWords.push(currentWord.id);
+                fillWord(currentWord);
+                closeInput();
+                if (solvedWords.length === wordData.length) {
+                    setTimeout(() => { successArea.style.display = 'flex'; }, 600);
+                }
+            } else {
+                alert("아쉽네요! 다시 한 번 생각해보세요 😅");
+                answerInput.value = '';
+                answerInput.focus();
+            }
+        }
+
+        function fillWord(wd) {
+            for(let i=0; i<wd.word.length; i++) {
+                let r = wd.startR + (wd.direction === 'col' ? i : 0);
+                let c = wd.startC + (wd.direction === 'row' ? i : 0);
+                const cell = document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+                if(cell) {
+                    cell.style.color = '#FF8C00';
+                    cell.classList.add('solved');
+                }
+            }
+        }
+
+        answerInput.addEventListener("keyup", function(event) {
+            if (event.key === "Enter") checkAnswer();
+        });
+
+        function openHintModal() {
+            closeInput(); 
+            hintModalOverlay.style.display = 'flex';
+        }
+
+        function closeHintModal(event) {
+            if(event) {
+                if(event.target === hintModalOverlay) {
+                    hintModalOverlay.style.display = 'none';
+                }
+            } else {
+                hintModalOverlay.style.display = 'none';
+            }
+        }
+
+        function generateHintList() {
+            let rowHtml = '<h3 style="color: #4CAF50;">[가로 열쇠]</h3><ul>';
+            let colHtml = '<h3 style="color: #F44336;">[세로 열쇠]</h3><ul>';
+
+            wordData.forEach(wd => {
+                let formattedClue = wd.clue.replace(/\[(.*?)\]/g, '<strong>[$1]</strong>');
+                
+                if(wd.direction === 'row') {
+                    rowHtml += `<li>${formattedClue}</li>`;
+                } else {
+                    colHtml += `<li>${formattedClue}</li>`;
+                }
+            });
+
+            rowHtml += '</ul>';
+            colHtml += '</ul>';
+
+            hintModalContent.innerHTML = rowHtml + colHtml;
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
